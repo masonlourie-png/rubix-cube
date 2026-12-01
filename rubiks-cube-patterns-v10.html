@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Rubik's Cube Pattern Explorer & Speedcube Studio</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #111827;
+    --card: #1e293b;
+    --card-hover: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Left Unified Sidebar */
+  .sidebar {
+    width: 390px;
+    min-width: 350px;
+    max-width: 440px;
+    height: 100vh;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+
+  .header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    user-select: none;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--card-hover);
+    border-color: #475569;
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: #0284c7;
+    border-color: #0ea5e9;
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #0369a1;
+  }
+
+  .btn-green {
+    background: #15803d;
+    border-color: #22c55e;
+    color: #fff;
+  }
+
+  .btn-green:hover:not(:disabled) {
+    background: #166534;
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.25);
+  }
+
+  /* Navigation Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 8px 12px;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.6);
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    padding: 7px 4px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.04);
+  }
+
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--accent);
+    border-color: var(--border);
+  }
+
+  /* Scrollable Sidebar Body */
+  .sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+  .sidebar-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+  .section-card {
+    background: rgba(30, 41, 59, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Playback & Speed Controls (Always visible at top of sidebar) */
+  .playback-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .speed-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Move Sequence Chips */
+  .algo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+
+  .algo-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .algo-step-badge {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .algo-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+
+  .moves-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .move-chip {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .move-chip.done {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #86efac;
+  }
+
+  .move-chip.current {
+    background: var(--accent);
+    border-color: #7dd3fc;
+    color: #082f49;
+    transform: scale(1.06);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  /* Tab Panels */
+  .tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .tab-panel.active { display: flex; }
+
+  /* Pattern List */
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .pattern-btn {
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .pattern-btn:hover {
+    background: var(--card-hover);
+    border-color: #64748b;
+  }
+
+  .pattern-btn.active {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: var(--accent);
+  }
+
+  .pattern-btn .p-title {
+    font-size: 12px;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .pattern-btn .p-meta {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Manual Turn Pad & Custom Algo */
+  .turn-pad {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 5px;
+  }
+
+  .turn-key {
+    padding: 8px 0;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .custom-input-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .custom-input-row input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-family: monospace;
+    font-size: 12px;
+  }
+
+  /* Color Controls */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    font-size: 12px;
+  }
+
+  .color-row:last-child { border-bottom: none; }
+
+  .color-row input[type="color"] {
+    width: 34px;
+    height: 24px;
+    border: none;
+    background: none;
+    cursor: pointer;
+  }
+
+  /* Scramble & Timer + Ao5/Ao12 */
+  .scramble-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+  }
+
+  .timer-display {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 38px;
+    font-weight: 800;
+    text-align: center;
+    padding: 12px 0;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+
+  .timer-display.ready { color: var(--green); }
+  .timer-display.running { color: var(--accent); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 10px 0;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .stat-val {
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+
+  .solve-list {
+    max-height: 150px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .solve-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 12px;
+  }
+
+  /* Right Spacious 3D Stage */
+  .stage-area {
+    flex: 1;
+    height: 100vh;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, #162036 0%, #0b0f19 72%);
+    overflow: hidden;
+    user-select: none;
+    cursor: grab;
+  }
+
+  .stage-area:active { cursor: grabbing; }
+
+  .stage-hud-top {
+    position: absolute;
+    top: 18px;
+    left: 22px;
+    right: 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .hud-pill {
+    background: rgba(17, 24, 39, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .orientation-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  /* Pure CSS 3D Cube Scene */
+  .scene {
+    width: 340px;
+    height: 340px;
+    perspective: 1200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cube-pivot {
+    width: 0;
+    height: 0;
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  .turn-layer {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+  }
+
+  .cubie {
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    left: -34px;
+    top: -34px;
+    transform-style: preserve-3d;
+  }
+
+  .face {
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    background: #111318;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backface-visibility: hidden;
+  }
+
+  .face.U { transform: rotateX(90deg) translateZ(34px); }
+  .face.D { transform: rotateX(-90deg) translateZ(34px); }
+  .face.F { transform: translateZ(34px); }
+  .face.B { transform: rotateY(180deg) translateZ(34px); }
+  .face.R { transform: rotateY(90deg) translateZ(34px); }
+  .face.L { transform: rotateY(-90deg) translateZ(34px); }
+
+  .sticker {
+    width: 59px;
+    height: 59px;
+    border-radius: 6px;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,0.28), inset 0 -2px 4px rgba(0,0,0,0.35);
+    transition: background-color 0.2s;
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 18px;
+    font-size: 12px;
+    color: var(--muted);
+    background: rgba(17, 24, 39, 0.72);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  /* Modal for Copy HTML */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 560px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-card textarea {
+    width: 100%;
+    height: 220px;
+    background: var(--bg);
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 11px;
+    resize: none;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Unified Left Sidebar -->
+  <aside class="sidebar">
+    <div class="header">
+      <h1>🧊 Cube Pattern Studio</h1>
+      <div class="header-actions">
+        <button class="btn" id="btnCopyHtml" title="Copy HTML code">Copy HTML</button>
+        <button class="btn btn-primary" id="btnDownload" title="Download standalone HTML file">Save HTML</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="patterns">Patterns</button>
+      <button class="tab-btn" data-tab="turns">Turns</button>
+      <button class="tab-btn" data-tab="colors">Colors</button>
+      <button class="tab-btn" data-tab="timer">Timer</button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <!-- Persistent Playback & Current Algorithm Card -->
+      <div class="section-card">
+        <div class="algo-header">
+          <span class="algo-name" id="currentAlgoName">Checkerboard</span>
+          <span class="algo-step-badge" id="stepCounter">Step 0 / 6</span>
+        </div>
+        <p class="algo-desc" id="currentAlgoDesc">Alternating opposite colors across every face of the cube.</p>
+
+        <div class="playback-row">
+          <button class="btn" id="btnReset" title="Reset Cube to Solved">↺ Reset</button>
+          <button class="btn" id="btnPrev" title="Step Back">◀ Prev</button>
+          <button class="btn btn-primary" id="btnPlay" title="Play / Pause">▶ Play</button>
+          <button class="btn" id="btnNext" title="Step Forward">Next ▶</button>
+          <button class="btn btn-green" id="btnInstant" title="Apply Full Pattern Instantly">⚡ End</button>
+        </div>
+
+        <div class="speed-row">
+          <span>Speed</span>
+          <input type="range" id="speedSlider" min="80" max="900" step="20" value="380">
+          <span id="speedLabel">380ms</span>
+        </div>
+
+        <div style="margin-top: 10px;">
+          <div class="section-title" style="margin-bottom:6px;">
+            <span>Move Sequence (Click any step)</span>
+          </div>
+          <div class="moves-container" id="movesContainer"></div>
+        </div>
+      </div>
+
+      <!-- TAB 1: PATTERNS -->
+      <div class="tab-panel active" id="tab-patterns">
+        <div class="section-card">
+          <div class="section-title">18 Verified Pattern & Trick Algorithms</div>
+          <div class="pattern-grid" id="patternGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MANUAL TURNS & CUSTOM ALGO -->
+      <div class="tab-panel" id="tab-turns">
+        <div class="section-card">
+          <div class="section-title">Manual Face Turns (Standard WCA)</div>
+          <div class="turn-pad" id="turnPad"></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-title">Custom Algorithm Loader</div>
+          <div class="custom-input-row">
+            <input type="text" id="customAlgoInput" placeholder="e.g. R U R' U' R' F R2 U' R' U' R U R' F'">
+            <button class="btn btn-primary" id="btnLoadCustom">Load</button>
+          </div>
+          <p style="font-size:11px; color:var(--muted); margin-top:7px;">
+            Supports U, D, L, R, F, B with clockwise, prime ('), and double (2) turns.
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 3: COLORS & BODY STYLE -->
+      <div class="tab-panel" id="tab-colors">
+        <div class="section-card">
+          <div class="section-title">Cube Style Presets</div>
+          <div class="preset-grid">
+            <button class="btn" data-preset="standard">Standard</button>
+            <button class="btn" data-preset="stickerless">Stickerless</button>
+            <button class="btn" data-preset="whiteBody">White Body</button>
+            <button class="btn" data-preset="pastel">Pastel</button>
+            <button class="btn" data-preset="cyber">Cyber Neon</button>
+            <button class="btn" data-preset="retro">Retro Matte</button>
+          </div>
+
+          <div class="section-title">Standard WCA Orientation Colors</div>
+          <div id="colorPickers"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SCRAMBLE & TIMER WITH AO5 / AO12 -->
+      <div class="tab-panel" id="tab-timer">
+        <div class="section-card">
+          <div class="section-title">
+            <span>20-Move WCA Scramble</span>
+            <button class="btn" id="btnNewScramble" style="padding:4px 8px;">New Scramble</button>
+          </div>
+          <div class="scramble-box" id="scrambleText">Click "New Scramble" to mix cube</div>
+
+          <div class="timer-display" id="timerDisplay">0.00</div>
+
+          <div style="display:flex; gap:8px; justify-content:center;">
+            <button class="btn btn-green" id="btnTimerToggle" style="min-width:130px;">Start Timer (Space)</button>
+            <button class="btn btn-danger" id="btnClearSolves">Clear Stats</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Best</div>
+              <div class="stat-val" id="statBest">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Ao5</div>
+              <div class="stat-val" id="statAo5">-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Ao12</div>
+              <div class="stat-val" id="statAo12">-</div>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:8px;">
+            <span>Solve History (<span id="solveCount">0</span>)</span>
+          </div>
+          <div class="solve-list" id="solveList"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Spacious Right 3D Viewport -->
+  <main class="stage-area" id="stageArea">
+    <div class="stage-hud-top">
+      <div class="hud-pill orientation-legend">
+        <span><i class="dot" style="background:#ffffff"></i>Top: White</span>
+        <span><i class="dot" style="background:#0051ba"></i>Front: Blue</span>
+        <span><i class="dot" style="background:#c41e3a"></i>Right: Red</span>
+      </div>
+      <div class="hud-pill">
+        <button class="btn" id="btnResetCamera" style="padding:4px 9px;">Reset View</button>
+      </div>
+    </div>
+
+    <div class="scene" id="scene">
+      <div class="cube-pivot" id="cubePivot"></div>
+    </div>
+
+    <div class="stage-hint">
+      Drag anywhere on stage to rotate 3D cube • Scroll to zoom • Spacebar toggles timer
+    </div>
+  </main>
+
+  <!-- Copy HTML Modal -->
+  <div class="modal-backdrop" id="copyModal">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Copy Standalone HTML Code</strong>
+        <button class="btn" id="btnCloseModal">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted);">
+        Paste this into any text editor and save it as <code>rubiks-cube.html</code> to run offline anytime.
+      </p>
+      <textarea id="htmlSourceBox" readonly></textarea>
+      <button class="btn btn-primary" id="btnCopyExec">Copy to Clipboard</button>
+    </div>
+  </div>
+
+<script>
+(function() {
+  // Standard WCA Color Scheme: White Top (U), Yellow Bottom (D), Blue Front (F), Green Back (B), Red Right (R), Orange Left (L)
+  const DEFAULT_COLORS = {
+    U: '#ffffff', // White (Top)
+    D: '#ffd500', // Yellow (Bottom)
+    F: '#0051ba', // Blue (Front)
+    B: '#009e60', // Green (Back)
+    R: '#c41e3a', // Red (Right)
+    L: '#ff5800', // Orange (Left)
+    body: '#111318',
+    stickerless: false
+  };
+
+  const COLOR_PRESETS = {
+    standard: { U: '#ffffff', D: '#ffd500', F: '#0051ba', B: '#009e60', R: '#c41e3a', L: '#ff5800', body: '#111318', stickerless: false },
+    stickerless: { U: '#f8fafc', D: '#fde047', F: '#2563eb', B: '#16a34a', R: '#dc2626', L: '#f97316', body: '#1e293b', stickerless: true },
+    whiteBody: { U: '#f1f5f9', D: '#ffd500', F: '#0051ba', B: '#009e60', R: '#c41e3a', L: '#ff5800', body: '#e2e8f0', stickerless: false },
+    pastel: { U: '#f8fafc', D: '#fef08a', F: '#93c5fd', B: '#86efac', R: '#fda4af', L: '#fdba74', body: '#1e293b', stickerless: false },
+    cyber: { U: '#e2e8f0', D: '#facc15', F: '#00f0ff', B: '#00ff66', R: '#ff0055', L: '#ff8800', body: '#090d16', stickerless: false },
+    retro: { U: '#f5f0e6', D: '#eab308', F: '#1d4ed8', B: '#15803d', R: '#b91c1c', L: '#ea580c', body: '#292524', stickerless: false }
+  };
+
+  const FACE_LABELS = {
+    U: 'Top (White / U)',
+    D: 'Bottom (Yellow / D)',
+    F: 'Front (Blue / F)',
+    B: 'Back (Green / B)',
+    R: 'Right (Red / R)',
+    L: 'Left (Orange / L)'
+  };
+
+  // 18 Verified Pattern & Speedcube Algorithms
+  const PATTERNS = [
+    { name: 'Checkerboard', moves: "U2 D2 F2 B2 L2 R2", desc: 'Alternating opposite colors on all six faces.' },
+    { name: 'Six Spots', moves: "U D' R L' F B' U D'", desc: 'Swaps all six center caps to create framed dots.' },
+    { name: 'Cube in a Cube', moves: "F L F U' R U F2 L2 U' L' B D' B' L2 U", desc: 'Creates a 2x2x2 corner cube nested inside the 3x3x3.' },
+    { name: 'Cube in Cube in Cube', moves: "U' L' U' F' R2 B' R F U B2 U B' L U' F U R F'", desc: 'Three-layer concentric nested corner cubes.' },
+    { name: 'Anaconda', moves: "L U B' U' R L' B R' F B' D R D' F'", desc: 'A continuous snake band wrapping around all six sides.' },
+    { name: 'Python', moves: "F2 R' B' U R' L F' L F' B D' R B L2", desc: 'Interlocking serpent stripe winding across every face.' },
+    { name: 'Twisted Peaks', moves: "F B' U F U F U L B L2 B' U F' L U L' B", desc: 'Spiraling corner towers on opposite ends of the cube.' },
+    { name: 'Gift Box', moves: "U B2 R2 B2 L2 F2 R2 D' F2 L2 B F' L F2 D U' R2 F' L' R'", desc: 'Ribbon-wrapped present design on all faces.' },
+    { name: 'Zigzag', moves: "R L B F R L B F R L B F", desc: 'Diagonal staircase zigzag pattern wrapping around the equator.' },
+    { name: 'Four Crosses', moves: "U2 R2 L2 F2 B2 D2 L2 R2 F2 B2", desc: 'Symmetrical crosses on four sides with solid top/bottom.' },
+    { name: 'Plus Minus', moves: "U2 R2 L2 U2 R2 L2", desc: 'Plus signs on two faces and minus stripes around the middle.' },
+    { name: 'Superflip', moves: "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2", desc: 'Every edge flipped in place while all corners stay solved.' },
+    { name: 'Displaced Motif', moves: "L2 B2 D' B2 D L2 U R2 D R2 B U R' F2 R U' B' U'", desc: 'Shifted geometric blocks across adjacent faces.' },
+    { name: 'Twisted Rings', moves: "F D F' D2 L' B' U L D R U L' F' U L U2", desc: 'Interlinked rings wrapping diagonally around the corners.' },
+    { name: 'Vertical Stripes', moves: "F U F R L2 B D' R D2 L D' B R2 L F U F", desc: 'Clean parallel vertical bars on four faces.' },
+    { name: 'Sexy Move (x6)', moves: "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'", desc: 'Classic speedcubing fingertrick trigger repeated 6 times back to solved.' },
+    { name: 'T-Perm (PLL)', moves: "R U R' U' R' F R2 U' R' U' R U R' F'", desc: 'Essential CFOP permutation swapping two adjacent corners and edges.' },
+    { name: 'J-Perm (Jb)', moves: "R U R' F' R U R' U' R' F R2 U' R' U'", desc: 'Fast speedcubing PLL algorithm forming an L/J block.' }
+  ];
+
+  // State
+  let colors = { ...DEFAULT_COLORS };
+  let currentPattern = PATTERNS[0];
+  let moveList = [];
+  let currentStep = 0;
+  let isPlaying = false;
+  let isAnimating = false;
+  let animDuration = 380;
+  let playTimer = null;
+
+  // Camera orientation: White Top (+Y up -> -Y in CSS), Blue Front (+Z), Red Right (+X)
+  // Default view tilts slightly down and left so White (Top), Blue (Front-Left), Red (Front-Right) are clearly visible!
+  const DEFAULT_ROT_X = -26;
+  const DEFAULT_ROT_Y = -36;
+  const DEFAULT_ZOOM = 1.05;
+  let rotX = DEFAULT_ROT_X;
+  let rotY = DEFAULT_ROT_Y;
+  let zoom = DEFAULT_ZOOM;
+
+  // Cubie objects: 27 physical pieces with exact 3D integer coordinates (-1, 0, 1) and 3x3 orientation matrix
+  let cubies = [];
+  const SPACING = 70; // 68px cubie + 2px gap
+
+  const cubePivot = document.getElementById('cubePivot');
+
+  // 3x3 Matrix Helpers
+  function matIdentity() {
+    return [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1]
+    ];
+  }
+
+  function matMul(A, B) {
+    const res = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        res[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j] + A[i][2]*B[2][j];
+      }
+    }
+    return res;
+  }
+
+  // Rotation matrix in CSS 3D coordinate system (+X Right, +Y Down, +Z Front)
+  function rotMatAxis(axis, deg) {
+    const rad = deg * Math.PI / 180;
+    const c = Math.round(Math.cos(rad));
+    const s = Math.round(Math.sin(rad));
+    if (axis === 'x') return [[1,0,0],[0,c,-s],[0,s,c]];
+    if (axis === 'y') return [[c,0,s],[0,1,0],[-s,0,c]];
+    return [[c,-s,0],[s,c,0],[0,0,1]];
+  }
+
+  function matToCss3d(m, tx, ty, tz) {
+    // Column-major matrix3d for CSS
+    return `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0, ${m[0][1]},${m[1][1]},${m[2][1]},0, ${m[0][2]},${m[1][2]},${m[2][2]},0, ${tx},${ty},${tz},1)`;
+  }
+
+  // Map standard move notation to CSS 3D axis, layer coordinate, and angle
+  // Coordinate system: X: -1 (L) to +1 (R) | Y: -1 (U/Top) to +1 (D/Bottom) | Z: -1 (B/Back) to +1 (F/Front)
+  function parseMove(moveStr) {
+    const face = moveStr[0];
+    const mod = moveStr.slice(1);
+    let turns = 1;
+    if (mod === "'") turns = -1;
+    else if (mod === '2') turns = 2;
+
+    // Right-hand rule clockwise looking directly at each face in CSS (+X right, +Y down, +Z front):
+    // U (Top, y = -1): looking from above (-Y), clockwise rotates +Z -> -X -> -Z -> +X => rotateY(-90deg)
+    // D (Bottom, y = +1): looking from below (+Y), clockwise rotates +Z -> +X -> -Z -> -X => rotateY(+90deg)
+    // R (Right, x = +1): looking from right (+X), clockwise rotates +Z -> -Y -> -Z -> +Y => rotateX(+90deg)
+    // L (Left, x = -1): looking from left (-X), clockwise rotates +Z -> +Y -> -Z -> -Y => rotateX(-90deg)
+    // F (Front, z = +1): looking from front (+Z), clockwise rotates +X -> +Y -> -X -> -Y => rotateZ(+90deg)
+    // B (Back, z = -1): looking from back (-Z), clockwise rotates -X -> +Y -> +X -> -Y => rotateZ(-90deg)
+    switch (face) {
+      case 'U': return { axis: 'y', layer: -1, angle: -90 * turns };
+      case 'D': return { axis: 'y', layer:  1, angle:  90 * turns };
+      case 'R': return { axis: 'x', layer:  1, angle:  90 * turns };
+      case 'L': return { axis: 'x', layer: -1, angle: -90 * turns };
+      case 'F': return { axis: 'z', layer:  1, angle:  90 * turns };
+      case 'B': return { axis: 'z', layer: -1, angle: -90 * turns };
+      default: return null;
+    }
+  }
+
+  function invertMove(moveStr) {
+    if (moveStr.endsWith('2')) return moveStr;
+    if (moveStr.endsWith("'")) return moveStr[0];
+    return moveStr + "'";
+  }
+
+  function buildCube() {
+    cubePivot.innerHTML = '';
+    cubies = [];
+
+    for (let x = -1; x <= 1; x++) {
+      for (let y = -1; y <= 1; y++) {
+        for (let z = -1; z <= 1; z++) {
+          const el = document.createElement('div');
+          el.className = 'cubie';
+
+          const faces = [
+            { dir: 'U', active: y === -1 },
+            { dir: 'D', active: y ===  1 },
+            { dir: 'F', active: z ===  1 },
+            { dir: 'B', active: z === -1 },
+            { dir: 'R', active: x ===  1 },
+            { dir: 'L', active: x === -1 }
+          ];
+
+          faces.forEach(f => {
+            const faceEl = document.createElement('div');
+            faceEl.className = `face ${f.dir}`;
+            faceEl.dataset.faceDir = f.dir;
+            faceEl.dataset.isExternal = f.active ? '1' : '0';
+
+            if (f.active) {
+              const sticker = document.createElement('div');
+              sticker.className = 'sticker';
+              sticker.dataset.colorKey = f.dir;
+              faceEl.appendChild(sticker);
+            }
+            el.appendChild(faceEl);
+          });
+
+          const cubieObj = {
+            x, y, z,
+            mat: matIdentity(),
+            el
+          };
+          cubies.push(cubieObj);
+          cubePivot.appendChild(el);
+          updateCubieTransform(cubieObj);
+        }
+      }
+    }
+    applyColors();
+    updateCameraTransform();
+  }
+
+  function updateCubieTransform(c) {
+    c.el.style.transform = matToCss3d(c.mat, c.x * SPACING, c.y * SPACING, c.z * SPACING);
+  }
+
+  function applyColors() {
+    document.querySelectorAll('.face').forEach(faceEl => {
+      faceEl.style.backgroundColor = colors.body;
+    });
+    document.querySelectorAll('.sticker').forEach(st => {
+      const key = st.dataset.colorKey;
+      st.style.backgroundColor = colors[key];
+      if (colors.stickerless) {
+        st.style.width = '65px';
+        st.style.height = '65px';
+        st.style.borderRadius = '7px';
+      } else {
+        st.style.width = '59px';
+        st.style.height = '59px';
+        st.style.borderRadius = '6px';
+      }
+    });
+  }
+
+  function updateCameraTransform() {
+    cubePivot.style.transform = `scale3d(${zoom},${zoom},${zoom}) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+  }
+
+  // Execute a move either instantly or smoothly animated
+  function executeMove(moveStr, animate = true) {
+    return new Promise(resolve => {
+      const spec = parseMove(moveStr);
+      if (!spec) return resolve();
+
+      const affected = cubies.filter(c => c[spec.axis] === spec.layer);
+      const R = rotMatAxis(spec.axis, spec.angle);
+
+      const commitState = () => {
+        affected.forEach(c => {
+          // Rotate position vector
+          const nx = Math.round(R[0][0]*c.x + R[0][1]*c.y + R[0][2]*c.z);
+          const ny = Math.round(R[1][0]*c.x + R[1][1]*c.y + R[1][2]*c.z);
+          const nz = Math.round(R[2][0]*c.x + R[2][1]*c.y + R[2][2]*c.z);
+          c.x = nx;
+          c.y = ny;
+          c.z = nz;
+          c.mat = matMul(R, c.mat);
+          updateCubieTransform(c);
+          cubePivot.appendChild(c.el);
+        });
+      };
+
+      if (!animate || animDuration <= 80) {
+        commitState();
+        return resolve();
+      }
+
+      isAnimating = true;
+      const layerGroup = document.createElement('div');
+      layerGroup.className = 'turn-layer';
+      cubePivot.appendChild(layerGroup);
+      affected.forEach(c => layerGroup.appendChild(c.el));
+
+      // Force reflow before starting CSS transition
+      layerGroup.getBoundingClientRect();
+      const rotFn = spec.axis === 'x' ? 'rotateX' : (spec.axis === 'y' ? 'rotateY' : 'rotateZ');
+      layerGroup.style.transition = `transform ${animDuration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+      layerGroup.style.transform = `${rotFn}(${spec.angle}deg)`;
+
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        commitState();
+        layerGroup.remove();
+        isAnimating = false;
+        resolve();
+      };
+
+      layerGroup.addEventListener('transitionend', done, { once: true });
+      setTimeout(done, animDuration + 60);
+    });
+  }
+
+  // Pattern Management
+  function selectPattern(pat, autoReset = true) {
+    stopPlayback();
+    currentPattern = pat;
+    moveList = pat.moves.trim().split(/\s+/).filter(Boolean);
+    currentStep = 0;
+
+    document.getElementById('currentAlgoName').textContent = pat.name;
+    document.getElementById('currentAlgoDesc').textContent = pat.desc;
+
+    document.querySelectorAll('.pattern-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.name === pat.name);
+    });
+
+    if (autoReset) buildCube();
+    renderMoveChips();
+  }
+
+  function renderMoveChips() {
+    const container = document.getElementById('movesContainer');
+    container.innerHTML = '';
+    document.getElementById('stepCounter').textContent = `Step ${currentStep} / ${moveList.length}`;
+
+    moveList.forEach((m, idx) => {
+      const chip = document.createElement('button');
+      chip.className = 'move-chip';
+      if (idx < currentStep) chip.classList.add('done');
+      if (idx === currentStep) chip.classList.add('current');
+      chip.textContent = m;
+      chip.onclick = () => jumpToStep(idx + 1);
+      container.appendChild(chip);
+    });
+
+    document.getElementById('btnPrev').disabled = currentStep === 0 || isAnimating;
+    document.getElementById('btnNext').disabled = currentStep >= moveList.length || isAnimating;
+  }
+
+  async function stepForward() {
+    if (isAnimating || currentStep >= moveList.length) return;
+    const move = moveList[currentStep];
+    currentStep++;
+    renderMoveChips();
+    await executeMove(move, true);
+    renderMoveChips();
+  }
+
+  async function stepBackward() {
+    if (isAnimating || currentStep <= 0) return;
+    currentStep--;
+    const inv = invertMove(moveList[currentStep]);
+    renderMoveChips();
+    await executeMove(inv, true);
+    renderMoveChips();
+  }
+
+  async function jumpToStep(targetStep) {
+    if (isAnimating) return;
+    stopPlayback();
+    while (currentStep < targetStep) {
+      await executeMove(moveList[currentStep], false);
+      currentStep++;
+    }
+    while (currentStep > targetStep) {
+      currentStep--;
+      await executeMove(invertMove(moveList[currentStep]), false);
+    }
+    renderMoveChips();
+  }
+
+  function startPlayback() {
+    if (isPlaying) {
+      stopPlayback();
+      return;
+    }
+    if (currentStep >= moveList.length) {
+      buildCube();
+      currentStep = 0;
+      renderMoveChips();
+    }
+    isPlaying = true;
+    document.getElementById('btnPlay').textContent = '⏸ Pause';
+
+    const tick = async () => {
+      if (!isPlaying) return;
+      if (currentStep >= moveList.length) {
+        stopPlayback();
+        return;
+      }
+      await stepForward();
+      if (isPlaying && currentStep < moveList.length) {
+        playTimer = setTimeout(tick, 90);
+      } else {
+        stopPlayback();
+      }
+    };
+    tick();
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    clearTimeout(playTimer);
+    document.getElementById('btnPlay').textContent = '▶ Play';
+  }
+
+  // Build Pattern Grid
+  const patternGrid = document.getElementById('patternGrid');
+  PATTERNS.forEach(pat => {
+    const btn = document.createElement('button');
+    btn.className = 'pattern-btn';
+    btn.dataset.name = pat.name;
+    const count = pat.moves.trim().split(/\s+/).length;
+    btn.innerHTML = `<span class="p-title">${pat.name}</span><span class="p-meta">${count} moves</span>`;
+    btn.onclick = () => selectPattern(pat, true);
+    patternGrid.appendChild(btn);
+  });
+
+  // Build Manual Turn Pad
+  const turnPad = document.getElementById('turnPad');
+  ['U',"U'",'U2','D',"D'",'D2','F',"F'",'F2','B',"B'",'B2','R',"R'",'R2','L',"L'",'L2'].forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'btn turn-key';
+    b.textContent = m;
+    b.onclick = () => {
+      if (!isAnimating) executeMove(m, true);
+    };
+    turnPad.appendChild(b);
+  });
+
+  // Build Color Pickers
+  const colorPickers = document.getElementById('colorPickers');
+  Object.keys(FACE_LABELS).forEach(key => {
+    const row = document.createElement('div');
+    row.className = 'color-row';
+    row.innerHTML = `<span>${FACE_LABELS[key]}</span><input type="color" id="picker-${key}" value="${colors[key]}">`;
+    row.querySelector('input').addEventListener('input', e => {
+      colors[key] = e.target.value;
+      applyColors();
+    });
+    colorPickers.appendChild(row);
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.onclick = () => {
+      const p = COLOR_PRESETS[btn.dataset.preset];
+      if (!p) return;
+      colors = { ...p };
+      Object.keys(FACE_LABELS).forEach(k => {
+        document.getElementById(`picker-${k}`).value = colors[k];
+      });
+      applyColors();
+    };
+  });
+
+  // Playback Listeners
+  document.getElementById('btnReset').onclick = () => {
+    stopPlayback();
+    buildCube();
+    currentStep = 0;
+    renderMoveChips();
+  };
+  document.getElementById('btnPrev').onclick = () => { stopPlayback(); stepBackward(); };
+  document.getElementById('btnNext').onclick = () => { stopPlayback(); stepForward(); };
+  document.getElementById('btnPlay').onclick = startPlayback;
+  document.getElementById('btnInstant').onclick = () => jumpToStep(moveList.length);
+
+  const speedSlider = document.getElementById('speedSlider');
+  speedSlider.addEventListener('input', e => {
+    animDuration = Number(e.target.value);
+    document.getElementById('speedLabel').textContent = `${animDuration}ms`;
+  });
+
+  // Custom Algorithm Loader
+  document.getElementById('btnLoadCustom').onclick = () => {
+    const raw = document.getElementById('customAlgoInput').value.trim().toUpperCase();
+    if (!raw) return;
+    const valid = raw.split(/\s+/).filter(tok => /^[UDLRFB]['2]?$/.test(tok));
+    if (valid.length === 0) return;
+    selectPattern({
+      name: 'Custom Sequence',
+      moves: valid.join(' '),
+      desc: 'User-entered custom move sequence.'
+    }, true);
+  };
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+    };
+  });
+
+  // 3D Stage Drag & Zoom
+  const stageArea = document.getElementById('stageArea');
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  stageArea.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    rotY += dx * 0.55;
+    rotX -= dy * 0.55;
+    rotX = Math.max(-85, Math.min(85, rotX));
+    updateCameraTransform();
+  });
+
+  window.addEventListener('pointerup', () => { dragging = false; });
+
+  stageArea.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom += e.deltaY * -0.0008;
+    zoom = Math.max(0.55, Math.min(1.85, zoom));
+    updateCameraTransform();
+  }, { passive: false });
+
+  document.getElementById('btnResetCamera').onclick = () => {
+    rotX = DEFAULT_ROT_X;
+    rotY = DEFAULT_ROT_Y;
+    zoom = DEFAULT_ZOOM;
+    updateCameraTransform();
+  };
+
+  // Scramble Generator & WCA Speedcube Timer (Best, Ao5, Ao12)
+  let timerRunning = false;
+  let timerStart = 0;
+  let timerRaf = null;
+  let solves = []; // Most recent first
+
+  function generateScramble() {
+    const faces = ['U', 'D', 'L', 'R', 'F', 'B'];
+    const opp = { U: 'D', D: 'U', L: 'R', R: 'L', F: 'B', B: 'F' };
+    const mods = ['', "'", '2'];
+    const seq = [];
+    let prev = '';
+    let prev2 = '';
+
+    while (seq.length < 20) {
+      const f = faces[Math.floor(Math.random() * faces.length)];
+      if (f === prev || (f === opp[prev] && f === prev2)) continue;
+      const m = mods[Math.floor(Math.random() * mods.length)];
+      seq.push(f + m);
+      prev2 = prev;
+      prev = f;
+    }
+
+    const scrambleStr = seq.join(' ');
+    document.getElementById('scrambleText').textContent = scrambleStr;
+    selectPattern({
+      name: '20-Move Scramble',
+      moves: scrambleStr,
+      desc: 'WCA-style random 20-move scramble.'
+    }, true);
+    jumpToStep(seq.length);
+  }
+
+  function formatTime(ms) {
+    const totalSec = ms / 1000;
+    if (totalSec < 60) return totalSec.toFixed(2);
+    const mins = Math.floor(totalSec / 60);
+    const rem = (totalSec % 60).toFixed(2).padStart(5, '0');
+    return `${mins}:${rem}`;
+  }
+
+  // WCA trimmed average: drop fastest 1 and slowest 1 from last N solves
+  function calcWcaAverage(n) {
+    if (solves.length < n) return '-';
+    const subset = solves.slice(0, n).map(s => s.ms).sort((a, b) => a - b);
+    const trimmed = subset.slice(1, n - 1);
+    const avg = trimmed.reduce((acc, v) => acc + v, 0) / trimmed.length;
+    return formatTime(avg);
+  }
+
+  function renderTimerStats() {
+    document.getElementById('solveCount').textContent = solves.length;
+    if (solves.length === 0) {
+      document.getElementById('statBest').textContent = '-';
+      document.getElementById('statAo5').textContent = '-';
+      document.getElementById('statAo12').textContent = '-';
+      document.getElementById('solveList').innerHTML = '';
+      return;
+    }
+
+    const bestMs = Math.min(...solves.map(s => s.ms));
+    document.getElementById('statBest').textContent = formatTime(bestMs);
+    document.getElementById('statAo5').textContent = calcWcaAverage(5);
+    document.getElementById('statAo12').textContent = calcWcaAverage(12);
+
+    const list = document.getElementById('solveList');
+    list.innerHTML = '';
+    solves.forEach((s, idx) => {
+      const num = solves.length - idx;
+      const item = document.createElement('div');
+      item.className = 'solve-item';
+      item.innerHTML = `<span>#${num}</span><strong>${formatTime(s.ms)}s</strong><button class="btn" style="padding:2px 6px; font-size:10px;">✕</button>`;
+      item.querySelector('button').onclick = () => {
+        solves.splice(idx, 1);
+        renderTimerStats();
+      };
+      list.appendChild(item);
+    });
+  }
+
+  function toggleTimer() {
+    const disp = document.getElementById('timerDisplay');
+    const btn = document.getElementById('btnTimerToggle');
+    if (!timerRunning) {
+      timerRunning = true;
+      timerStart = performance.now();
+      disp.className = 'timer-display running';
+      btn.textContent = 'Stop Timer (Space)';
+      const loop = () => {
+        if (!timerRunning) return;
+        disp.textContent = formatTime(performance.now() - timerStart);
+        timerRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    } else {
+      timerRunning = false;
+      cancelAnimationFrame(timerRaf);
+      const elapsed = performance.now() - timerStart;
+      disp.className = 'timer-display';
+      disp.textContent = formatTime(elapsed);
+      btn.textContent = 'Start Timer (Space)';
+      solves.unshift({ ms: elapsed });
+      renderTimerStats();
+    }
+  }
+
+  document.getElementById('btnNewScramble').onclick = generateScramble;
+  document.getElementById('btnTimerToggle').onclick = toggleTimer;
+  document.getElementById('btnClearSolves').onclick = () => {
+    solves = [];
+    document.getElementById('timerDisplay').textContent = '0.00';
+    renderTimerStats();
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggleTimer();
+    } else if (e.code === 'ArrowRight') {
+      stopPlayback();
+      stepForward();
+    } else if (e.code === 'ArrowLeft') {
+      stopPlayback();
+      stepBackward();
+    }
+  });
+
+  // Standalone HTML Download & Copy Modal
+  function getStandaloneHtml() {
+    return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  }
+
+  document.getElementById('btnDownload').onclick = () => {
+    const blob = new Blob([getStandaloneHtml()], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rubiks-cube-pattern-studio.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const copyModal = document.getElementById('copyModal');
+  document.getElementById('btnCopyHtml').onclick = () => {
+    document.getElementById('htmlSourceBox').value = getStandaloneHtml();
+    copyModal.classList.add('open');
+  };
+  document.getElementById('btnCloseModal').onclick = () => copyModal.classList.remove('open');
+  document.getElementById('btnCopyExec').onclick = () => {
+    const box = document.getElementById('htmlSourceBox');
+    box.select();
+    navigator.clipboard.writeText(box.value);
+    document.getElementById('btnCopyExec').textContent = 'Copied!';
+    setTimeout(() => { document.getElementById('btnCopyExec').textContent = 'Copy to Clipboard'; }, 1500);
+  };
+
+  // Initialize
+  selectPattern(PATTERNS[0], true);
+})();
+</script>
+</body>
+</html>
